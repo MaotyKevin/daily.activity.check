@@ -1,31 +1,49 @@
-name: Daily Auto Commit
+name: Low-Quota Varied Commit
 
 on:
   schedule:
-    - cron: '5 23 * * *'   # 02:05 AM UTC+3
-    - cron: '0 6 * * *'    # 09:00 AM UTC+3
-    - cron: '0 11 * * *'   # 02:00 PM UTC+3
-    - cron: '0 17 * * *'   # 08:00 PM UTC+3
+    - cron: '30 6,11,17 * * *'
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  auto-commit:
+  maybe-commit:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Decide whether to run
+        id: gate
+        run: |
+          # 40% chance per slot -> ~1-2 commits/day on average, 0 on quiet days
+          if [ $((RANDOM % 100)) -lt 40 ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout repository
+        if: steps.gate.outputs.run == 'true'
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
-      - name: Update activity log
+      - name: Update log and commit
+        if: steps.gate.outputs.run == 'true'
         run: |
-          echo "Auto-commit: $(date '+%Y-%m-%d at %H:%M UTC')" >> activity_log.txt
+          messages=(
+            "docs: quick note update"
+            "chore: tidy workspace notes"
+            "refactor: small cleanup"
+            "docs: log progress"
+          )
+          msg="${messages[$((RANDOM % ${#messages[@]}))]}"
 
-      - name: Commit and push
-        run: |
+          echo "- $(date -u '+%Y-%m-%d %H:%M UTC'): $msg" >> activity_log.txt
+
           git config user.name "MaotyKevin"
           git config user.email "maotykevin@gmail.com"
           git add activity_log.txt
-          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: daily activity update $(date +'%Y-%m-%d %H:%M')" && git push)
+          git commit -m "$msg"
+          git push
