@@ -653,3 +653,4 @@ Auto-commit: 2026-11-28 at 18:37 UTC
 - 2026-12-05 15:53 UTC: docs: quick note update
 - 2026-12-06 15:54 UTC: refactor: small cleanup
 - 2026-12-06 23:34 UTC: docs: log progress
+- 2026-12-08 18:57 UTC: chore: tidy workspace notes
